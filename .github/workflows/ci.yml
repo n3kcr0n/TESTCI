@@ -1,6 +1,12 @@
 # This is the "checklist" that runs automatically every time code is pushed
 # or a pull request is opened. See README.md for the plain-language walkthrough
 # of every step below.
+#
+# This version is split into three jobs — build, test, deploy-staging — wired
+# together with `needs:`. GitHub renders this as an actual pipeline graph in
+# the Actions tab (boxes connected by arrows), and each stage only runs if
+# the one before it succeeded. That's the shape a real pipeline usually has,
+# even though our "build" and "deploy" jobs here are just stand-ins.
 
 name: CI
 
@@ -13,12 +19,31 @@ on:
     branches: [main]
 
 jobs:
-  # --- JOB / STAGE ---
-  # One named chunk of work in the checklist. We only have one job here
-  # to keep the concept simple; real pipelines often split build/test/deploy
-  # into separate jobs.
+  # --- STAGE 1: BUILD (dummy) ---
+  # In a real project this is where you'd compile/transpile code, build a
+  # Docker image, etc. We don't have anything to build here, so this job
+  # just stands in for that stage so the pipeline shape looks realistic.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: "Pretend to build the app"
+        run: |
+          echo "No real build step for this demo — a real project would"
+          echo "compile code or build a container image here."
+          echo "Simulating build work..."
+          sleep 2
+          echo "Build complete."
+
+  # --- STAGE 2: TEST ---
+  # This is the job doing real work. It only starts once `build` succeeds,
+  # thanks to `needs: build`.
   test:
     name: Run Playwright tests
+    needs: build
     runs-on: ubuntu-latest
 
     steps:
@@ -39,7 +64,8 @@ jobs:
 
       # --- TEST STAGE ---
       # This is the step that actually catches regressions. If any test
-      # fails, this step exits non-zero, which fails the whole job.
+      # fails, this step exits non-zero, which fails the whole job — and
+      # that failure is what stops the deploy-staging job below from running.
       - name: Run tests
         run: npx playwright test
 
@@ -55,8 +81,27 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # --- STAGE 3: DEPLOY (dummy) ---
+  # In a real pipeline this would push the build to a staging environment.
+  # It only runs if `test` succeeded — this is the actual quality gate in
+  # action: a red test job means this job never even starts.
+  deploy-staging:
+    name: Deploy to staging
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Pretend to deploy to staging"
+        run: |
+          echo "No real environment to deploy to for this demo."
+          echo "A real project would push the build here, e.g. to a"
+          echo "staging server or cloud environment, only after tests pass."
+          sleep 2
+          echo "Deploy complete."
+
 # --- QUALITY GATE ---
-# This workflow file only decides pass/fail. To actually BLOCK a merge
-# on failure, go to: repo Settings > Branches > Branch protection rules
-# > require this "test" job to pass before merging. That setting is what
-# turns a red pipeline into an enforced rule instead of just a notification.
+# The `needs:` chain above (build -> test -> deploy-staging) is the gate in
+# action: deploy-staging simply never runs if test fails. To also BLOCK a
+# PULL REQUEST MERGE on a failing test job, go to: repo Settings > Branches
+# > Branch protection rules > require the "test" job to pass before merging.
+# That setting is what turns a red pipeline into an enforced rule, not just
+# a notification.
