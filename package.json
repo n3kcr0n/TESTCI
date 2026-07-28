@@ -1,0 +1,13 @@
+{
+  "name": "playwright-cicd-demo",
+  "version": "1.0.0",
+  "description": "A tiny Playwright framework built to teach CI/CD concepts to QA engineers, using saucedemo.com as the target app.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}
