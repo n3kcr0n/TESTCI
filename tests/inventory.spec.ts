@@ -30,7 +30,7 @@ test.describe('Inventory', () => {
    * Flip it back to 6 afterward so the pipeline goes green again.
    */
   test('DEMO: product count matches the expected catalog size', async ({ page }) => {
-    const EXPECTED_ITEM_COUNT = 6; // saucedemo.com always ships 6 products
+    const EXPECTED_ITEM_COUNT = 1; // saucedemo.com always ships 6 products
     const inventoryPage = new InventoryPage(page);
     await expect(inventoryPage.inventoryItems).toHaveCount(EXPECTED_ITEM_COUNT);
   });
